@@ -1,0 +1,102 @@
+[workspace]
+name = "pixi_ws_template"
+version = "0.1.0"
+description = "Pixi workspace template for ROS2 (Humble on Ubuntu 22.04 / Jazzy on Ubuntu 24.04) with common Python packages."
+authors = ["Your Name <you@example.com>"]
+channels = [
+    "https://prefix.dev/conda-forge",
+]
+platforms = ["linux-64"]
+
+# ---------------------------------------------------------------------------
+# Common Python / scientific packages shared by every environment.
+# Pinned loosely so the solver picks versions compatible with the chosen
+# ROS2 distro. Add or remove entries here to change the baseline.
+# ---------------------------------------------------------------------------
+[dependencies]
+python = ">=3.10,<3.13"
+pip = "*"
+numpy = "*"
+scipy = "*"
+matplotlib = "*"
+pandas = "*"
+opencv = "*"
+pyyaml = "*"
+tqdm = "*"
+ipython = "*"
+jupyterlab = "*"
+pytest = "*"
+black = "*"
+ruff = "*"
+rich = "*"
+typer = "*"
+
+# ---------------------------------------------------------------------------
+# ROS2 Humble  (target: Ubuntu 22.04, Python 3.10)
+# Channel order matters: robostack-humble must be listed before conda-forge
+# so the ros-humble-* packages are picked up.
+# ---------------------------------------------------------------------------
+[feature.humble]
+channels = [
+    { channel = "https://prefix.dev/robostack-humble", priority = 2 },
+    { channel = "https://prefix.dev/conda-forge", priority = 1 },
+]
+[feature.humble.dependencies]
+python = "3.10.*"
+ros-humble-desktop = "*"
+ros-humble-rmw-cyclonedds-cpp = "*"
+colcon-common-extensions = "*"
+rosdep = "*"
+
+[feature.humble.activation.env]
+ROS_DISTRO = "humble"
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+
+# ---------------------------------------------------------------------------
+# ROS2 Jazzy   (target: Ubuntu 24.04, Python 3.12)
+# ---------------------------------------------------------------------------
+[feature.jazzy]
+channels = [
+    { channel = "https://prefix.dev/robostack-jazzy", priority = 2 },
+    { channel = "https://prefix.dev/conda-forge", priority = 1 },
+]
+[feature.jazzy.dependencies]
+python = "3.12.*"
+ros-jazzy-desktop = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+colcon-common-extensions = "*"
+rosdep = "*"
+
+[feature.jazzy.activation.env]
+ROS_DISTRO = "jazzy"
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+
+# ---------------------------------------------------------------------------
+# Environments — pick one with `pixi shell -e humble` or `pixi shell -e jazzy`.
+# `humble` is the default so a bare `pixi shell` lands you there.
+# ---------------------------------------------------------------------------
+[environments]
+humble = { features = ["humble"], solve-group = "humble" }
+jazzy  = { features = ["jazzy"],  solve-group = "jazzy" }
+default = { features = ["humble"], solve-group = "humble" }
+
+# ---------------------------------------------------------------------------
+# Convenience tasks — invoke with `pixi run -e <env> <task>`.
+# ---------------------------------------------------------------------------
+[tasks]
+# Print the ROS2 distro and Python version of the active environment.
+info = "echo ROS_DISTRO=$ROS_DISTRO && python --version && which ros2"
+
+# Build any colcon packages placed under ./src/
+build = { cmd = "colcon build --symlink-install", cwd = "." }
+
+# Source the install/ overlay and run a shell with it.
+# Usage: `pixi run -e humble ros2-shell`
+ros2-shell = { cmd = "bash --rcfile <(echo 'source $PIXI_PROJECT_ROOT/install/setup.bash 2>/dev/null; PS1=\"(ros2:$ROS_DISTRO) \\w \\$ \"')" }
+
+# Quick smoke test: publish + listen on the talker/listener demo.
+demo-talker   = "ros2 run demo_nodes_cpp talker"
+demo-listener = "ros2 run demo_nodes_cpp listener"
+
+# Clean colcon build artifacts.
+clean = "rm -rf build/ install/ log/"
